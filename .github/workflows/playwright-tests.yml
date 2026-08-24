@@ -1,0 +1,52 @@
+name: Playwright Tests
+
+# FASE 5 - Integracion continua.
+# El pipeline corre la suite en un servidor limpio de GitHub cada vez que se
+# sube codigo. Sirve para detectar el caso clasico de "en mi maquina anda":
+# si un test depende de algo instalado solo en la notebook, aca falla.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:   # permite lanzarlo a mano desde la pestana Actions
+
+jobs:
+  test:
+    name: Ejecutar tests de Playwright
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle          # cachea dependencias entre corridas
+
+      - name: Dar permiso de ejecucion al wrapper
+        # Windows no guarda el bit de ejecucion en git, asi que en Linux el
+        # archivo llega sin permiso y ./gradlew falla con "Permission denied".
+        run: chmod +x ./gradlew
+
+      - name: Instalar los navegadores de Playwright
+        run: ./gradlew installPlaywright
+
+      - name: Ejecutar los tests
+        run: ./gradlew test
+
+      - name: Subir reportes y evidencias
+        # "always()" es clave: sin esto el paso se saltea justo cuando un test
+        # falla, que es exactamente cuando hacen falta el reporte y el trace.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reportes-playwright
+          path: |
+            build/reports/tests/test/
+            build/test-results/test/
+            build/playwright/
+          retention-days: 7

@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+
+# El wrapper SI se sube: es lo que permite que el CI use la misma version
+# de Gradle sin tenerla instalada.
+!gradle/wrapper/gradle-wrapper.jar
+
+# IntelliJ
+.idea/
+*.iml
+*.iws
+out/
+
+# VS Code / Eclipse
+.vscode/
+.classpath
+.project
+.settings/
+
+# Java
+*.class
+
+# Sistema operativo
+Thumbs.db
+.DS_Store

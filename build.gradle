@@ -1,0 +1,60 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.tp'
+version = '1.0.0'
+
+// FASE 1 - La consigna pide JDK 17. El "toolchain" hace que Gradle use esa
+// version aunque la maquina tenga otra instalada por defecto.
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Playwright para Java: trae la API (Page, Locator, Browser...) y el CLI
+    // que descarga los navegadores.
+    testImplementation 'com.microsoft.playwright:playwright:1.49.0'
+
+    // JUnit 5. El "platform(...)" es un BOM: fija de una sola vez las versiones
+    // de todos los artefactos de JUnit para que no se mezclen entre si.
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    // FASE 1 - Sin esto Gradle busca tests de JUnit 4 y no encuentra ninguno.
+    useJUnitPlatform()
+
+    // Por defecto los tests corren headless (sin ventana), que es lo que
+    // necesita el CI. Para verlos en pantalla:  ./gradlew test -Pheadless=false
+    systemProperty 'headless', findProperty('headless') ?: 'true'
+
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
+
+// FASE 5 - Tarea que pide la consigna para el pipeline.
+// Playwright necesita descargar los binarios de los navegadores (Chromium,
+// Firefox, WebKit); no vienen dentro del .jar.
+tasks.register('installPlaywright', JavaExec) {
+    group = 'playwright'
+    description = 'Descarga los navegadores que usa Playwright'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.microsoft.playwright.CLI'
+
+    // --with-deps instala librerias del sistema operativo y solo aplica en
+    // Linux (el runner del CI). En Windows esa opcion hace fallar el comando.
+    def esWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+    args = esWindows ? ['install'] : ['install', '--with-deps']
+}
